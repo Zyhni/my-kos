@@ -26,7 +26,7 @@ const pick=i=>{for(let k=0;k<4;k++){if(big.has(i-k))return big.get(i-k);if(big.h
 const size=()=>{W=cv.clientWidth;H=cv.clientHeight;const d=Math.min(devicePixelRatio||1,2,Math.max(1,1920/W));cv.width=Math.round(W*d);cv.height=Math.round(H*d);x.setTransform(d,0,0,d,0,0);x.imageSmoothingQuality='high';dirty=true};
 const antara=(k,f)=>{const a=T[k][Math.floor(f)],b=T[k][Math.min(T[k].length-1,Math.floor(f)+1)],u=f%1;return a.map((v,i)=>v*(1-u)+b[i]*u)};
 // layar lebar: penuhi layar. Layar tegak: maket diperkecil dan ikut pusat bangunan, lalu membesar penuh saat masuk ruangan
-KOS.kotak=f=>{const cover=Math.max(W,H*16/9);if(W/H>1.2||!T)return[(W-cover)/2,(H-cover*9/16)/2,cover,cover*9/16,false];
+KOS.kotak=f=>{const cover0=Math.max(W,H*16/9),cover=W/H>1.2||!T?cover0*(1+.046*ss(214,238,f)):cover0;if(W/H>1.2||!T)return[(W-cover)/2,(H-cover*9/16)/2,cover,cover*9/16,false];
  const z=2.0-.0*ss(70,100,f)-.45*ss(104,134,f),w0=Math.min(cover,W*z),k=ss(142,156,f),pn=cover-(cover-Math.max(W,H*1.44))*ss(220,238,f),w=w0+(pn-w0)*k,h=w*9/16,p=antara('pusat',f),n302=ss(184,196,f)*(1-ss(204,222,f));
  if(n302){const g=cl(148,209,f),a=T.label[Math.floor(g)],b=T.label[Math.floor(g)+1]||a;p[0]+=(a[14]+(b[14]-a[14])*(g%1)-p[0])*n302}
  const l=cl(W-w,0,W*.5-w*p[0]),t0=H*.65-h*.5,t=t0+((H-h)/2*(1-ss(220,238,f))-t0)*Math.max(k,.55*ss(40,100,f));return[l,t,w,h,h<H-2]};
@@ -34,9 +34,9 @@ const rgb=(c,a=1)=>`rgba(${c.map(Math.round)},${a})`;
 const draw=f=>{
  const i=Math.floor(f/S)*S,u=(f-i)/S,A=big.get(i),B=big.get(i+S),[l,t,w,h,isi]=KOS.kotak(f),a=A||pick(i);if(!a)return;
  x.globalAlpha=1;let c0,c1;
- if(isi){let j=Math.round(f/4)*4;while(j>0&&!tepi[j])j-=4;const q=tepi[Math.floor(f/4)*4]||tepi[j],r=tepi[Math.min(236,Math.floor(f/4)*4+4)]||q;if(q){const m=(f%4)/4;c0=q[0].map((v,n)=>v*(1-m)+r[0][n]*m);c1=q[1].map((v,n)=>v*(1-m)+r[1][n]*m);x.fillStyle=rgb(c0);x.fillRect(0,0,W,t+h/2);x.fillStyle=rgb(c1);x.fillRect(0,t+h/2,W,H)}}
+ if(isi){let j=Math.round(f/4)*4;while(j>0&&!tepi[j])j-=4;const q=tepi[Math.floor(f/4)*4]||tepi[j],r=tepi[Math.min(236,Math.floor(f/4)*4+4)]||q;if(q){const m=(f%4)/4;c0=q[0].map((v,n)=>v*(1-m)+r[0][n]*m);c1=q[1].map((v,n)=>v*(1-m)+r[1][n]*m);const ab=c1[0]*.3+c1[1]*.59+c1[2]*.11;c1=c1.map(v=>(v*.5+ab*.5)*.82);let g=x.createLinearGradient(0,0,0,Math.max(1,t));g.addColorStop(0,rgb(c0.map(v=>v*.62)));g.addColorStop(1,rgb(c0));x.fillStyle=g;x.fillRect(0,0,W,t+h/2);g=x.createLinearGradient(0,t+h,0,Math.max(t+h+1,H));g.addColorStop(0,rgb(c1));g.addColorStop(.55,rgb(c1.map((v,n)=>v*.25+[10,16,14][n]*.75)));x.fillStyle=g;x.fillRect(0,t+h/2,W,H)}}
  x.drawImage(a,l,t,w,h);const mix=ss(.2,.8,u);if(A&&B&&mix>.01){x.globalAlpha=mix;x.drawImage(B,l,t,w,h);x.globalAlpha=1}
- if(c0){let g=x.createLinearGradient(0,t-1,0,t+h*.12);g.addColorStop(0,rgb(c0));g.addColorStop(1,rgb(c0,0));x.fillStyle=g;x.fillRect(0,t-1,W,h*.12);g=x.createLinearGradient(0,t+h+1,0,t+h*.86);g.addColorStop(0,rgb(c1));g.addColorStop(1,rgb(c1,0));x.fillStyle=g;x.fillRect(0,t+h*.86,W,h*.14+1)}
+ if(c0){let g=x.createLinearGradient(0,t-1,0,t+h*.12);g.addColorStop(0,rgb(c0));g.addColorStop(1,rgb(c0,0));x.fillStyle=g;x.fillRect(0,t-1,W,h*.12);g=x.createLinearGradient(0,t+h+1,0,t+h*.80);g.addColorStop(0,rgb(c1));g.addColorStop(1,rgb(c1,0));x.fillStyle=g;x.fillRect(0,t+h*.80,W,h*.20+1)}
  const p=T?.label[Math.round(f)];labs.forEach((d,n)=>{const g=n/3|0,on=p&&[[152,163],[173,184],[195,206]].some(([a,b],m)=>m===g&&f>a&&f<b);d.style.opacity=on?1:0;d.style.visibility=on?'visible':'hidden';if(p)d.style.transform=`translate(${l+w*p[2*n]}px,${t+h*p[2*n+1]}px)`});
  KOS.kucingFilm?.(f<=22&&T?antara('kucing',f):null,l,t,w,h);
 };
@@ -51,7 +51,7 @@ const loop=now=>{const dt=Math.min(50,now-then||16);then=now;const r=film.getBou
    const on=cur>237.4&&KOS.siapLampu;kamar.classList.toggle('on',!!on);KOS.lampuAktif?.(!!on)}
   else if(cur>237.4&&KOS.siapLampu&&!kamar.classList.contains('on')){kamar.classList.add('on');KOS.lampuAktif?.(true)}
  }else KOS.lampuAktif?.(false);
- if(r.bottom>60){kepala.classList.toggle('teduh',cur>66);kepala.classList.toggle('malam',cur>66);kepala.style.background='';kepala.classList.remove('kng')}else{kepala.classList.remove('teduh');KOS.warnaKepala?.()}
+ if(r.bottom>60){kepala.classList.add('teduh','malam');kepala.style.background=''}else{kepala.classList.remove('teduh');KOS.warnaKepala?.()}
  requestAnimationFrame(loop)};
 KOS.film={get f(){return cur},ke:q=>{let k=PETA.findIndex(([,b],i)=>b>=q&&i);return PETA[k][0]}};
 const ro=new ResizeObserver(size);ro.observe(cv);size();requestAnimationFrame(loop);
