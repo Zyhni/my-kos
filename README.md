@@ -1,6 +1,6 @@
 # My Kos
 
-Landing page 3D interaktif untuk My Kos, kos-kosan fiktif tiga lantai. Bangunannya dirender di Blender dan mengikuti guliran halaman, lalu terbuka seperti rumah boneka sampai masuk ke salah satu kamar.
+Landing page 3D interaktif untuk My Kos, kos-kosan fiktif tiga lantai. Bangunan, kamar, dan perabotnya dimodelkan dan dirender realistis di Blender (Cycles). Gambarnya mengikuti guliran halaman: dinding depan terbuka, lalu kamera masuk ke salah satu kamar.
 
 **[Buka demo langsung](https://zyhni.github.io/my-kos/)**
 
@@ -17,7 +17,7 @@ Landing page 3D interaktif untuk My Kos, kos-kosan fiktif tiga lantai. Bangunann
 - **Suasana kamar.** Lima lampu bisa dinyalakan satu per satu, jamnya bisa digeser, hujannya bisa diturunkan. Tiap sumber cahaya dirender terpisah, lalu dijumlahkan di shader WebGL.
 - **Penata kamar 3D.** Geser, putar, warnai, tambah, dan buang perabot. Perabot yang bertabrakan ditolak, dan harga sewanya ikut berubah (three.js).
 - **Pilih kamar.** Ketuk jendela bangunan untuk menyalakan lampu dan melihat isi kamar.
-- **Jam pulang.** Geser jamnya, dan gerbang kosnya menyesuaikan.
+- **Jam pulang.** Geser jamnya dari petang sampai pagi, dan foto gerbangnya ikut berganti.
 - **Pesan survei.** Isian jadwal langsung menjadi pesan siap kirim.
 - **Cari Oyen.** Seekor kucing oren bersembunyi di lima tempat.
 - **Tampilan HP dan mode tanpa gerak** untuk pengunjung yang mengaktifkan `prefers-reduced-motion`.
@@ -41,13 +41,13 @@ Membuka `index.html` langsung dari folder tidak akan berfungsi, karena browser m
 | `lampu.js`, `lampu/` | Kamar dengan cahaya yang bisa diatur |
 | `tata.js`, `tata/` | Penata kamar 3D dan model perabotnya |
 | `main.js`, `foto/` | Pilih kamar, gerbang, pesan survei, Oyen, dan foto kamar |
-| `vendor/` | three.js dan huruf Gabarito |
+| `vendor/` | three.js dan huruf Overpass |
 | `blender/` | Skrip Python untuk Blender (`bpy`). Disimpan sebagai catatan proses: jalur foldernya perlu disesuaikan, dan aset mentahnya tidak disertakan |
 
 ## Kredit
 
-- Sebagian perabot, tanaman, tekstur, dan cahaya langit: [Poly Haven](https://polyhaven.com), CC0.
+- Sebagian perabot, tanaman, tekstur, dan cahaya langit: [Poly Haven](https://polyhaven.com), CC0. Bangunan, selimut, bantal, dan Oyen dibuat dengan skrip di folder `blender/`.
 - [three.js](https://threejs.org), lisensi MIT.
-- Huruf [Gabarito](https://fonts.google.com/specimen/Gabarito), SIL Open Font License.
+- Huruf [Overpass](https://github.com/RedHatOfficial/Overpass), SIL Open Font License.
 
 My Kos adalah merek konsep. Harga, nomor kamar, aturan, dan ketersediaannya hanya contoh.
