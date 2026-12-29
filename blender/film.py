@@ -1,5 +1,5 @@
 import sys;sys.path.insert(0,'/kerja/kos/work')
-from build import *
+from scene import *
 from bpy_extras.object_utils import world_to_camera_view as wcv
 import json
 NF=240
@@ -15,16 +15,17 @@ def interp(f):
 ORD=['k303','201','k101','303','dapur','k201','tg1','101','k203','302','k302','bersama','tg0','203','k301','301','301g','k202','tg2','202','kdapur','kbersama']
 def lerp(a,b,t): return tuple(x*(1-t)+y*t for x,y in zip(a,b))
 def light(n,on=lambda k:1):
-    """n: 0 siang .. 1 malam"""
-    e=math.sin(min(1,n)*math.pi)       # senja di tengah
-    sun.energy=2.7*(1-ss(0,.72,n))+.16*n;sun.color=lerp(lerp((1,.80,.58),(1,.42,.25),min(1,n*2)),(.45,.6,1),ss(.55,1,n));SUN.rotation_euler=(math.radians(52+22*min(1,n*1.4)),math.radians(8),math.radians(-38-14*n))
-    BG.inputs[0].default_value=(*lerp(lerp((1,.78,.80),(1,.45,.55),e*.6),(.05,.11,.62),ss(.35,1,n)),1);BG.inputs[1].default_value=.42*(1-n)+.55*n
-    CB.inputs['Base Color'].default_value=(*lerp(lerp(hexc('#ffb0c4')[:3],hexc('#ff7d8c')[:3],e*.7),hexc('#2443e0')[:3],ss(.3,1,n)),1)
+    """n: 0 sore .. 1 malam"""
+    d=1-ss(.05,.62,n);e=math.sin(min(1,max(0,(n-.05)/.95))**.75*math.pi)
+    SKY['kloofendal_48d_partly_cloudy_puresky'].default_value=.95*d;SKY['qwantani_dusk_2_puresky'].default_value=.9*ss(.1,.55,n)*(1-.93*ss(.6,1,n));SKY['qwantani_night_puresky'].default_value=.55*ss(.6,1,n);t=ss(.55,1,n);TN.inputs[1].default_value=lerp((1,1,1),(.42,.62,1.25),t)
+    sun.energy=5.2*(1-ss(0,.5,n))+.10*t;sun.color=lerp(lerp((1,.86,.68),(1,.52,.26),min(1,n*2.4)),(.5,.65,1),t);SUN.rotation_euler=(math.radians(58+24*min(1,n*1.8)),0,math.radians(-42-14*n))
     for k,(l,b,g) in LAMPS.items():
-        a=on(k);l.energy=70*g*a
-        if b: b.inputs['Emission Strength'].default_value=9*a+.02
-    q=on('sign');SIGN.inputs['Emission Color'].default_value=hexc('#ffc21f');SIGN.inputs['Emission Strength'].default_value=2.2*q
-    for w in KW: w.inputs['Emission Strength'].default_value=2.4*n
+        a=on(k);l.energy=(58 if g==1 else 34)*g*a
+        if b: b.inputs['Emission Strength'].default_value=5*a+.01
+    q=on('jalan')
+    for l,b in LJ: l.energy=34*4.5*q;b.inputs['Emission Strength'].default_value=6*q
+    q=on('sign');SIGN.inputs['Emission Color'].default_value=hexc('#ffe9c8');SIGN.inputs['Emission Strength'].default_value=1.6*q
+    for w in KW: w.inputs['Emission Strength'].default_value=1.3*ss(.4,.8,n)
 def setup(f):
     a=interp(f);C.data.lens=a[6];look(C,a[:3],a[3:6]);C.data.dof.use_dof=True;C.data.dof.aperture_fstop=math.exp(a[7]);C.data.dof.focus_distance=(Vector((5.75,-.6 if f<205 else 1.4,4.4))-C.location).length if f<150 else -float(a[1])+(1.3+.7*ss(205,232,f));sc.view_settings.exposure=float(a[8])
     n=ss(38,84,f)
@@ -33,14 +34,14 @@ def setup(f):
         if k in('jalan','plang'): return ss(66,70,f)
         i=ORD.index(k)/len(ORD);t=60+i*34;return ss(t,t+2.5,f)
     light(n,on);o=2.15*ss(100,136,f);LL.rotation_euler=(0,0,-o);RR.rotation_euler=(0,0,o);kota(f>=136)
-    b=mat('tumblr').node_tree.nodes['Principled BSDF'];b.inputs['Emission Strength'].default_value=8*ss(80,84,f)
+    b=mat('tumblr').node_tree.nodes['Principled BSDF'];b.inputs['Emission Strength'].default_value=14*ss(80,84,f)
 def track():
     out=[]
     for f in range(NF):
         setup(f);bpy.context.view_layer.update();p=wcv(sc,C,Vector((5.75,-.5,4.4)) if f<140 else Vector(interp(f)[3:6]));out.append(round(p.x,4))
     json.dump(out,open(R+'/work/track.json','w'))
 if __name__=='__main__':
-    fr,w,h,s,out=eval(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];engine(w,h,s);sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=2;sc.cycles.adaptive_threshold=.08;sc.cycles.light_sampling_threshold=.02;os.makedirs(R+'/work/'+out,exist_ok=True)
+    fr,w,h,s,out=eval(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];engine(w,h,s);sc.cycles.max_bounces=4;sc.cycles.transparent_max_bounces=6;sc.cycles.use_light_tree=False;sc.cycles.diffuse_bounces=2;sc.cycles.adaptive_threshold=.06;sc.cycles.light_sampling_threshold=.02;os.makedirs(R+'/work/'+out,exist_ok=True)
     import time
     for f in fr:
         p=f'{R}/work/{out}/{f:03d}.png'

@@ -1,97 +1,96 @@
-# perabot untuk penata kamar (three.js): bahan sederhana, sedikit poligon
-import sys;sys.path.insert(0,'/kerja/kos/work')
-import lib
-_m=lib.mat
-def mat2(name,col='#ffffff',rough=.6,tex=None,scale=1,tint=None,metal=0,emit=0,trans=0,coat=0,**k):
-    if name in lib.MATS: return lib.MATS[name]
-    m=_m(name,tint or col,rough,metal=metal);b=m.node_tree.nodes['Principled BSDF']
-    if trans: b.inputs['Alpha'].default_value=.55;m.surface_render_method='BLENDED' if hasattr(m,'surface_render_method') else None
-    if emit: b.inputs['Emission Color'].default_value=hexc(col);b.inputs['Emission Strength'].default_value=1
-    if tex=='plywood':   # serat kayu lewat tekstur kecil
-        nt=m.node_tree;n=nt.nodes.new('ShaderNodeTexImage');n.image=wood(tint);nt.links.new(n.outputs[0],b.inputs['Base Color']);m['uv']=1
-    return m
-from lib import *
-W_={}
-def wood(t):
-    if t in W_: return W_[t]
-    from PIL import Image
-    a=np.asarray(Image.open(R+'/assets/t/plywood_Diffuse.jpg').convert('L').resize((256,256))).astype(float);a=a/a.mean();c=np.array([int(t[i:i+2],16) for i in(1,3,5)]);p=f'{R}/work/w{t[1:]}.jpg';Image.fromarray(np.clip(a[...,None]*c,0,255).astype(np.uint8)).save(p,quality=80);W_[t]=bpy.data.images.load(p);return W_[t]
-lib.mat=mat2;mat=mat2
-src=open(R+'/work/furn.py').read();g=dict(globals());g['mat']=mat2;src=src.replace('from lib import *','')
-exec(compile(src,'furn','exec'),g);globals().update({k:v for k,v in g.items() if k not in('W_',)});mat=mat2
-root=[]
-def add(n,fn):
-    e=empty(n);o=fn(e);root.append(e)
-def P_(n,k,rot=0,s=1,**kw):
-    def f(e): prop(n,(0,0,0),rot,s,e,**kw)
-    add(k,f)
-add('kasur',lambda e:bed((0,0,0),0,e,'#2443e0'))
-def mj(e): desk((0,0,0),0,e);laptop((.05,0,.735),.08,e);mug((.4,-.05,.735),e)
-add('meja',mj);add('kursi',lambda e:chair((0,0,0),0,e));add('lemari',lambda e:wardrobe((0,0,0),0,e,'putih'));add('gantungan',lambda e:rackc((0,0,0),0,e));add('karpet',lambda e:rug((0,0,0),.75,par=e));add('kipas',lambda e:fan((0,0,0),0,e));add('dispenser',lambda e:galon((0,0,0),e));add('kulkas',lambda e:fridge((0,0,0),0,e))
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import furn
+from furn import *
+from PIL import Image
+OUT=R+'/work/panggang/';os.makedirs(OUT,exist_ok=True)
+only=sys.argv[1].split(',') if len(sys.argv)>1 and sys.argv[1]!='-' else None
+IT={}
+def add(n,fn,px=1024,lim=9000,rec=None,warna='#ffffff'): IT[n]=(fn,px,lim,rec,warna)
+def mj(e): desk((0,0,0),0,e);laptop((.05,0,.735),.08,e);mug((.42,-.08,.735),e,'#8f4a33');prop('potted_plant_04',(-.42,.1,.735),0,.9,e)
 def rk(e):
     k=M('kayu')
     for x in(-.4,.4): box((x-.012,-.15,0),(x+.012,.15,1.5),k,e,.004)
+    box((-.4,.135,.06),(.4,.148,1.48),k,e,0)
     for i,z in enumerate((.06,.42,.78,1.14,1.48)):
         box((-.4,-.15,z),(.4,.15,z+.02),k,e,.004)
         if i<4: bukus(e,-.37 if i%2 else -.1,.42,z+.02,30+i,.0)
-add('rak',rk)
-def rc(e): box((-.3,-.2,0),(.3,.2,.5),M('kayu2'),e,.012);ricecooker((0,0,.5),e)
-add('ricecooker',rc);P_('potted_plant_02','tanaman',0,1);P_('Ukulele_01','ukulele',(-.18,0,0),1.5)
-add('oyen',lambda e:cat((0,0,0),0,e,1.15));P_('modern_arm_chair_01','kursimalas',0,.9)
-def lt(e): lp=E('l',(0,0,0),0,e);cyl((0,0,.015),.14,.03,M('hitam'),lp,bev=.008,n=32);rod((0,0,0),(0,0,1.35),.012,M('hitam'),lp);lathe([(.2,1.18),(.12,1.5)],mat('kap','#ffd21f',.8,emit=.5),lp,n=36);cyl((0,0,1.32),.04,.1,mat('bola','#fff1cf',.4,emit=1),lp)
-add('lampu',lt)
-LIM=dict(selimut=1800,kucing=2600,tanaman=9000,ukulele=1800,kursimalas=3500)
-vl=bpy.context.view_layer;vl.update()
-def D_(o): return [o]+[y for c in o.children for y in D_(c)]
-for e in root:
-    keep=None
-    for o in D_(e):
-        if o.name.startswith('baling') and e.name=='kipas': keep=o
-    dg=bpy.context.evaluated_depsgraph_get();grp={0:[],1:[]}
-    blades=set(D_(keep)) if keep else set()
-    ms=[o for o in D_(e) if o.type=='MESH']
+def rc(e): prop('side_table_01',(0,0,0),0,1.0,e);bpy.context.view_layer.update();h=max((o.matrix_world@Vector(c)).z for o in e.children_recursive if o.type=='MESH' for c in o.bound_box);ricecooker((0,-.02,h),e,'hitam')
+def lt(e):
+    for i in range(3): a=i*math.tau/3+.5;rod((.19*math.cos(a),.19*math.sin(a),0),(.02*math.cos(a),.02*math.sin(a),1.12),.013,M('kayu2'),e)
+    cyl((0,0,1.12),.035,.05,M('kuning'),e,bev=.005);lathe([(.19,1.16),(.155,1.48)],kain('#efe6d2'),e,n=40);lathe([(.187,1.162),(.152,1.478)],kain('#efe6d2'),e,n=40);lathe([(.03*math.sin(q*math.pi/8),1.27-.04*math.cos(q*math.pi/8)) for q in range(9)],mat('bolam','#fff0d0',.3,emit=.0),e,n=14)
+def ks(e): bed((0,0,0),0,e,'#e6e6e6','kayu','#b7a88a')
+def lm(e): wardrobe((0,0,0),0,e,'kayu','kuning',.9,1.9,.52)
+def kp(e): fan((0,0,0),0,e,'#e9e9e6')
+add('kasur',ks,1024,9000,'kain#e6e6e6','#66745e');add('meja',mj,1024,14000);add('kursi',lambda e:chair((0,0,0),0,e),512,4000,'*','#ece8df');add('lemari',lm,1024,3000,'kayu','#cda77a');add('gantungan',lambda e:rackc((0,0,0),0,e),1024,9000);add('karpet',lambda e:cyl((0,0,.008),.75,.016,mat('anyam2',rough=1,tex='poly_wool_herringbone',scale=1.5,tint='#c4b9a3',bump=1.2,mix=.7),e,n=72,bev=.005),1024,3000);add('kipas',kp,512,9000,'kps','#e9e9e6');add('dispenser',lambda e:galon((0,0,0),e),512,5000);add('kulkas',lambda e:fridge((0,0,0),0,e),512,4000,'klk','#e2e3e1');add('rak',rk,1024,9000);add('ricecooker',rc,512,5000);add('tanaman',lambda e:prop('potted_plant_02',(0,0,0),0,1,e),1024,14000);add('ukulele',lambda e:prop('Ukulele_01',(0,0,0),(-.18,0,0),1.5,e),512,4000);add('kursimalas',lambda e:prop('mid_century_lounge_chair',(0,0,0),0,.74,e),1024,9000);add('lampu',lt,512,4000);add('oyen',lambda e:cat((0,0,0),0,e,1.15,False),1024,14000)
+vl=bpy.context.view_layer
+engine(64,64,1);sc.cycles.use_denoising=False;sc.render.bake.margin=6;sc.world=bpy.data.worlds.new('w');sc.world.light_settings.distance=.5
+def img(n,px,nc=False): i=bpy.data.images.new(n,px,px,float_buffer=False);i.colorspace_settings.name='Non-Color' if nc else 'sRGB';return i
+def arr(i): w,h=i.size;a=np.empty(w*h*4,np.float32);i.pixels.foreach_get(a);return a.reshape(h,w,4)[::-1,:,:3]
+import time
+for n,(fn,px,lim,rec,warna) in IT.items():
+    if only and n not in only: continue
+    t0=time.time();e=empty(n);fn(e);vl.update();blades=set()
+    for o in e.children_recursive:
+        if o.name.startswith('baling'): blades={o,*o.children_recursive};bo=o
+    ms=[o for o in e.children_recursive if o.type=='MESH'];dg=bpy.context.evaluated_depsgraph_get()
+    tot=sum(len(o.evaluated_get(dg).data.polygons) for o in ms);L=[];PB=bo.matrix_world.translation.copy() if blades else None
     for o in ms:
         for md in list(o.modifiers):
-            if md.type=='SUBSURF': md.levels=1
-            if o.name.startswith('selimut') and md.type=='SOLIDIFY': o.modifiers.remove(md)
-        lim=LIM.get('kucing' if e.name=='oyen' else e.name if e.name in LIM else 'selimut' if o.name.startswith('selimut') else '')
-        if lim:
-            tot=sum(len(q.data.polygons) for q in ms) if e.name!='kasur' else len(o.data.polygons)
-            if tot>lim: d=o.modifiers.new('d','DECIMATE');d.ratio=lim/tot
+            if md.type=='SUBSURF': o.modifiers.remove(md)
+        np_=len(o.data.polygons)
+        if tot>lim and np_>500 and not o.name.startswith('oymata'): d=o.modifiers.new('d','DECIMATE');d.ratio=max(.02,min(1,lim/tot*1.0))
     vl.update();dg=bpy.context.evaluated_depsgraph_get()
     for o in ms:
-        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));T=o.matrix_world if o not in blades else keep.matrix_world.inverted()@o.matrix_world;me.transform(T)
-        if not me.uv_layers or any(m and m.get('uv') for m in me.materials):
-            l=me.uv_layers[0] if me.uv_layers else me.uv_layers.new()
-            for p in me.polygons:
-                ax=max(range(3),key=lambda i:abs(p.normal[i]));a,b=[i for i in range(3) if i!=ax]
-                if any(m and m.get('uv') for m in me.materials):
-                    for i in p.loop_indices: c=me.vertices[me.loops[i].vertex_index].co;l.data[i].uv=(c[a]*.9,c[b]*.9)
-        q=bpy.data.objects.new('x',me);grp[1 if o in blades else 0].append(q)
-    P=keep.matrix_world.translation.copy() if keep else None
-    for o in D_(e): 
-        if o!=e: bpy.data.objects.remove(o)
-    for k,L in grp.items():
-        if not L: continue
-        for q in L: sc.collection.objects.link(q)
-        bpy.ops.object.select_all(action='DESELECT')
-        for q in L: q.select_set(True)
-        vl.objects.active=L[0]
-        for q in L:
-            for i,l in enumerate(q.data.uv_layers): l.name='UV'
-        if len(L)>1: bpy.ops.object.join()
-        q=vl.objects.active;q.name=e.name+('_baling' if k else '_m');q.parent=e
-        if k: q.location=P
-        print('G',q.name,len(q.data.polygons),[round(x,2) for x in q.dimensions],flush=True)
-for o in list(sc.objects):
-    if o.type not in('MESH','EMPTY') : bpy.data.objects.remove(o)
-for im in bpy.data.images:
-    if im.size[0]>512: im.scale(512,int(512*im.size[1]/im.size[0]))
-for m in bpy.data.materials:   # buang peta normal & roughness supaya ringan
-    if not m.use_nodes: continue
-    b=m.node_tree.nodes.get('Principled BSDF')
-    if b:
-        for k in('Normal','Roughness','Metallic'):
-            for l in list(b.inputs[k].links): m.node_tree.links.remove(l);b.inputs['Roughness'].default_value=.6;b.inputs['Metallic'].default_value=0
-bpy.ops.export_scene.gltf(filepath=R+'/work/perabot.glb',export_format='GLB',export_image_format='JPEG',export_jpeg_quality=80,export_apply=False,export_yup=True)
-print('SIZE',os.path.getsize(R+'/work/perabot.glb')/1e6)
+        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);
+        while len(me.uv_layers)>1: me.uv_layers.remove(me.uv_layers[-1])
+        (me.uv_layers[0] if me.uv_layers else me.uv_layers.new()).name='UV'
+        q=link(bpy.data.objects.new('x',me));at=me.attributes.new('bl','INT','FACE');at.data.foreach_set('value',[1 if o in blades else 0]*len(me.polygons));L.append(q)
+    for o in list(e.children_recursive): bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for q in L: q.select_set(True)
+    vl.objects.active=L[0]
+    if len(L)>1: bpy.ops.object.join()
+    q=vl.objects.active;q.name=n+'_m';me=q.data
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.quads_convert_to_tris();bpy.ops.object.mode_set(mode='OBJECT')
+    b=me.uv_layers.new(name='BAKE');me.uv_layers['UV'].active_render=True;me.uv_layers.active=b
+    bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004);bpy.ops.object.mode_set(mode='OBJECT')
+    ic,inr,ir,ia=img(n+'c',px),img(n+'n',px,True),img(n+'r',px,True),img(n+'a',px,True);nodes=[]
+    isr=[bool(rec) and (rec=='*' or (m and m.name.startswith(rec))) for m in me.materials]
+    for m in me.materials:
+        if not m: continue
+        nt=m.node_tree;tn=nt.nodes.get('BK') or nt.nodes.new('ShaderNodeTexImage');tn.name='BK';nt.nodes.active=tn;nodes.append(tn);bs=nt.nodes.get('Principled BSDF')
+        if bs:
+            for k in('Metallic','Transmission Weight','Coat Weight','Sheen Weight'):
+                for l in list(bs.inputs[k].links): nt.links.remove(l)
+                bs.inputs[k].default_value=0
+    def bake(im,ty,s,**k):
+        for tn in nodes: tn.image=im
+        sc.cycles.samples=s;bpy.ops.object.bake(type=ty,margin=6,**k)
+    bake(ic,'DIFFUSE',2,pass_filter={'COLOR'});bake(inr,'NORMAL',2);bake(ir,'ROUGHNESS',1);bake(ia,'AO',48)
+    # penanda bagian yang boleh ganti warna
+    c,a,ro,nr=arr(ic).copy(),arr(ia)[...,:1],arr(ir)[...,:1],arr(inr);idx=np.array([p.material_index for p in me.polygons]);mask=np.zeros((px,px),bool)
+    if any(isr):
+        from PIL import ImageDraw
+        mi=Image.new('L',(px,px));dr=ImageDraw.Draw(mi);uv=np.array([l.uv[:] for l in me.uv_layers['BAKE'].data])
+        for p in me.polygons:
+            if isr[p.material_index]: dr.polygon([(uv[i][0]*px,(1-uv[i][1])*px) for i in p.loop_indices],fill=255,outline=255)
+        mask=np.asarray(mi.filter(__import__('PIL.ImageFilter',fromlist=['x']).MaxFilter(7)))>0;lum=(c@[.3,.59,.11]);mu=lum[mask].mean();g=np.clip((lum/mu)*.86,0,1);c[mask]=g[mask][:,None]
+    c=c*np.clip(a,0,1)**.55
+    sv=lambda x,k,qq:(Image.fromarray((np.clip(x,0,1)*255+.5).astype(np.uint8)).save(f'{OUT}{n}_{k}.webp',quality=qq,method=6))
+    sv(c,'c',84);sv(nr,'n',80);orm=np.concatenate([np.ones_like(ro),ro,np.zeros_like(ro)],-1);Image.fromarray((np.clip(orm,0,1)*255).astype(np.uint8)).resize((px//2,px//2)).save(f'{OUT}{n}_r.webp',quality=75)
+    # bahan akhir
+    ims=[bpy.data.images.load(f'{OUT}{n}_{k}.webp') for k in 'cnr'];ims[1].colorspace_settings.name=ims[2].colorspace_settings.name='Non-Color'
+    def fin(nm,col):
+        m=bpy.data.materials.new(nm);m.use_nodes=True;nt=m.node_tree;bs=nt.nodes['Principled BSDF'];uvn=nt.nodes.new('ShaderNodeUVMap');uvn.uv_map='BAKE';T=[]
+        for im in ims: t=nt.nodes.new('ShaderNodeTexImage');t.image=im;nt.links.new(uvn.outputs[0],t.inputs[0]);T.append(t)
+        nt.links.new(T[0].outputs[0],bs.inputs['Base Color']);nmp=nt.nodes.new('ShaderNodeNormalMap');nmp.uv_map='BAKE';nt.links.new(T[1].outputs[0],nmp.inputs['Color']);nt.links.new(nmp.outputs[0],bs.inputs['Normal']);sp=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(T[2].outputs[0],sp.inputs[0]);nt.links.new(sp.outputs[1],bs.inputs['Roughness']);return m
+    M0,M1=fin(n+'-tetap',None),fin(n+'-ganti',None);me.materials.clear();me.materials.append(M0);me.materials.append(M1);me.polygons.foreach_set('material_index',[int(isr[i]) if i<len(isr) else 0 for i in idx]);me.uv_layers.remove(me.uv_layers['UV']);q.parent=e
+    if blades:
+        sel=np.zeros(len(me.polygons),int);me.attributes['bl'].data.foreach_get('value',sel);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='DESELECT');bpy.ops.object.mode_set(mode='OBJECT');me.polygons.foreach_set('select',sel.astype(bool));bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.separate(type='SELECTED');bpy.ops.object.mode_set(mode='OBJECT')
+        w=[o for o in sc.objects if o.name.startswith(n+'_m') and o!=q][0];w.name='kipas_baling';w.data.transform(Matrix.Translation(-PB));w.location=PB;w.parent=e
+    bpy.context.view_layer.update();print('G',n,len(me.polygons),[round(x,2) for x in q.dimensions],round(time.time()-t0,1),flush=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in[e,*e.children_recursive]: o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}{n}.glb',export_format='GLB',use_selection=True,export_image_format='WEBP',export_image_quality=82,export_yup=True,export_attributes=False)
+    for o in[*e.children_recursive,e]: bpy.data.objects.remove(o)
+print('TOTAL',sum(os.path.getsize(OUT+f) for f in os.listdir(OUT) if f.endswith('.glb'))/1e6)

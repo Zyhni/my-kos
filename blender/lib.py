@@ -23,7 +23,8 @@ def mat(name,col='#ffffff',rough=.6,tex=None,scale=1,tint=None,metal=0,bump=.5,e
     if tex:
         g=nt.nodes.new('ShaderNodeNewGeometry') if False else nt.nodes.new('ShaderNodeTexCoord');mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(scale,)*3;L(g.outputs['Object'],mp.inputs[0])
         def im(k,nc=True):
-            p=f'{R}/assets/t/{tex}_{k}.jpg'
+            p=f'{R}/assets/t2/{tex}_{k}.jpg'
+            if not os.path.exists(p): p=f'{R}/assets/t/{tex}_{k}.jpg'
             if not os.path.exists(p): return None
             n=nt.nodes.new('ShaderNodeTexImage');n.image=bpy.data.images.load(p,check_existing=True);n.projection='BOX';n.projection_blend=.1
             if nc:n.image.colorspace_settings.name='Non-Color'
@@ -123,7 +124,28 @@ def point(n,p,e,col=(1,.72,.42),r=.06,par=None):
 def ss(a,b,x): t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)
 def engine(w,h,spp,out=None):
     sc.render.engine='CYCLES';c=sc.cycles;c.samples=spp;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.max_bounces=6;c.diffuse_bounces=3;c.glossy_bounces=2;c.transmission_bounces=4;c.transparent_max_bounces=8;c.caustics_reflective=False;c.caustics_refractive=False;c.sample_clamp_indirect=4;c.use_adaptive_sampling=True;c.adaptive_threshold=.04
-    sc.render.use_persistent_data=True;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.render.image_settings.file_format='PNG';sc.render.resolution_x=w;sc.render.resolution_y=h
+    sc.render.use_persistent_data=True;c.denoising_prefilter='ACCURATE';c.denoising_input_passes='RGB_ALBEDO_NORMAL';sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.render.image_settings.file_format='PNG';sc.render.resolution_x=w;sc.render.resolution_y=h
 def cam(n='cam',lens=50):
     c=link(bpy.data.objects.new(n,bpy.data.cameras.new(n)));c.data.lens=lens;c.data.sensor_width=36;sc.camera=c;return c
 def look(c,p,t): c.location=p;c.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
+
+def _src(m):
+    b=m.node_tree.nodes['Principled BSDF'];l=b.inputs['Base Color'].links;nt=m.node_tree
+    if l: return b,l[0].from_socket
+    n=nt.nodes.new('ShaderNodeRGB');n.outputs[0].default_value=b.inputs['Base Color'].default_value;return b,n.outputs[0]
+def kotor(m,amt=.45,col='#4a4238',sx=5,sz=.35,lo=.48,hi=.8,var=.12):
+    """noda aliran air & warna tidak rata, supaya cat tembok tidak polos"""
+    if m.get('ktr'): return m
+    m['ktr']=1;nt=m.node_tree;L=nt.links.new;b,src=_src(m);g=nt.nodes.new('ShaderNodeNewGeometry')
+    def ns(sc_,d=4,r=.6):
+        mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=sc_;L(g.outputs['Position'],mp.inputs[0]);n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=1;n.inputs['Detail'].default_value=d;n.inputs['Roughness'].default_value=r;L(mp.outputs[0],n.inputs['Vector']);return n.outputs[0]
+    def rmp(x,a,c,t):
+        r=nt.nodes.new('ShaderNodeMapRange');r.inputs[1].default_value=a;r.inputs[2].default_value=c;r.inputs[4].default_value=t;L(x,r.inputs[0]);return r.outputs[0]
+    a=rmp(ns((sx,sx,sz)),lo,hi,1);c=rmp(ns((.7,.7,.9),5,.65),.38,.72,1);mu=nt.nodes.new('ShaderNodeMath');mu.operation='MULTIPLY';L(a,mu.inputs[0]);L(c,mu.inputs[1]);k=nt.nodes.new('ShaderNodeMath');k.operation='MULTIPLY';k.inputs[1].default_value=amt;L(mu.outputs[0],k.inputs[0])
+    x=nt.nodes.new('ShaderNodeMix');x.data_type='RGBA';L(k.outputs[0],x.inputs['Factor']);L(src,x.inputs[6]);x.inputs[7].default_value=hexc(col)
+    h=nt.nodes.new('ShaderNodeHueSaturation');v=nt.nodes.new('ShaderNodeMapRange');v.inputs[1].default_value=.3;v.inputs[2].default_value=.7;v.inputs[3].default_value=1-var;v.inputs[4].default_value=1+var*.6;L(ns((.45,.45,.45),3),v.inputs[0]);L(v.outputs[0],h.inputs['Value']);L(x.outputs[2],h.inputs['Color']);L(h.outputs[0],b.inputs['Base Color']);return m
+def scatter(n,pts,par=None,only=None,zs=None):
+    """banyak salinan ringan (mesh dipakai bersama)"""
+    out=[]
+    for x,y,z,r,s,k in pts: out.append(prop(n,(x,y,z),r,s,par,only=k))
+    return out

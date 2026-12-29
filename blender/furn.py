@@ -1,5 +1,5 @@
 from lib import *
-P=R+'/assets/p/'
+P=R+'/assets/p2/'
 def M(k):
     d=dict(
     kayu=lambda:mat('kayu',rough=.5,tex='plywood',scale=.9,tint='#c98f56',bump=.3),kayu2=lambda:mat('kayu2',rough=.45,tex='plywood',scale=.9,tint='#8a5230',bump=.3),putih=lambda:mat('putih','#f3f0ea',.45),hitam=lambda:mat('hitam','#17171b',.4),besi=lambda:mat('besi','#c9ccd2',.25,metal=1),besih=lambda:mat('besih','#22242a',.4,metal=.6),
@@ -206,4 +206,169 @@ def tiles(w,l,m,par=None,loc=(0,0,0),rot=(0,0,0),pit=.21,row=.3):
         for i in range(nx): f.append((j*N+i,j*N+i+1,(j+1)*N+i+1,(j+1)*N+i))
     o=obj('genteng',v,f,m,par);o.location=loc;o.rotation_euler=rot;s=o.modifiers.new('s','SOLIDIFY');s.thickness=.02;return o
 def text(t,size,depth,m,par=None,loc=(0,0,0),rot=(math.pi/2,0,0)):
-    c=bpy.data.curves.new(t,'FONT');c.body=t;c.font=bpy.data.fonts.load(R+'/assets/f/gab900.ttf',check_existing=True);c.size=size;c.extrude=depth/2;c.bevel_depth=.008;c.align_x='CENTER';o=link(bpy.data.objects.new(t,c),par);o.location=loc;o.rotation_euler=rot;c.materials.append(m);return o
+    c=bpy.data.curves.new(t,'FONT');c.body=t;c.font=bpy.data.fonts.load(R+'/assets/f/ov800.ttf',check_existing=True);c.size=size;c.extrude=depth/2;c.bevel_depth=.008;c.align_x='CENTER';o=link(bpy.data.objects.new(t,c),par);o.location=loc;o.rotation_euler=rot;c.materials.append(m);return o
+
+# ================= versi realistis =================
+from lib import _src
+_pal=dict(
+    kayu=lambda:mat('kayu',rough=.42,tex='oak_veneer_01',scale=.8,bump=.35,sat=.85),kayu2=lambda:mat('kayu2',rough=.45,tex='mocha_oak_veneer',scale=.8,bump=.3),
+    putih=lambda:mat('putih',rough=.45,tex='painted_plaster_wall',scale=1.2,tint='#e9e5dc',mix=.35,bump=.12),hitam=lambda:mat('hitam','#0f0f10',.42),besi=lambda:mat('besi','#b9bbbd',.28,metal=1),besih=lambda:mat('besih','#17181a',.42,metal=.5),
+    biru=lambda:mat('biru','#143326',.42,coat=.15),pink=lambda:mat('pink','#b8b2a6',.4),kuning=lambda:mat('kuning','#9a7436',.3,metal=1),tomat=lambda:mat('tomat','#7d3524',.5),oranye=lambda:mat('oranye','#b5571f',.4),
+    pintu=lambda:mat('pintu',rough=.42,tex='wood_cabinet_worn_long',scale=.55,bump=.5,sat=.9),hijau=lambda:mat('hijau','#2a4a35',.5),
+    seprai=lambda:mat('seprai',rough=.92,tex='rough_linen',scale=2.2,tint='#e4e0d8',mix=.5,sheen=.2,bump=.35),plastik=lambda:mat('plastik','#e3e4e4',.35),galon=lambda:mat('galon','#7fb4dc',.1,trans=.85),kaca=lambda:mat('kaca','#ffffff',.02,trans=1))
+def M(k): return MATS.get(k) or _pal[k]()
+def kain(col): return mat('kain'+col,rough=.95,tex='rough_linen',scale=2.4,tint=col,sheen=.35,bump=.7,mix=.85)
+def kaos(col): return mat('kaos'+col,rough=.95,tex='cotton_jersey',scale=5,tint=col,sheen=.2,mix=.8)
+def rajut(col): return mat('raj'+col,rough=1,tex='poly_wool_herringbone',scale=2.2,tint=col,sheen=.4,bump=1,mix=.9)
+def gordenm(col):
+    n='gdn'+col
+    if n in MATS: return MATS[n]
+    m=mat(n,rough=.95,tex='rough_linen',scale=2.6,tint=col,bump=.4,mix=.7);nt=m.node_tree;b=nt.nodes['Principled BSDF'];o=[x for x in nt.nodes if x.type=='OUTPUT_MATERIAL'][0];t=nt.nodes.new('ShaderNodeBsdfTranslucent');x=nt.nodes.new('ShaderNodeMixShader');x.inputs[0].default_value=.38;l=b.inputs['Base Color'].links;nt.links.new(l[0].from_socket,t.inputs[0]);nt.links.new(b.outputs[0],x.inputs[1]);nt.links.new(t.outputs[0],x.inputs[2]);nt.links.new(x.outputs[0],o.inputs[0]);return m
+_Z=lambda n:np.load(f'{R}/work/{n}.npz')
+_SL,_BT=_Z('selimut'),[_Z(f'bantal{i}') for i in range(3)]
+_me={}
+def meshz(key,v,f,thick=0):
+    if key not in _me:
+        me=bpy.data.meshes.new(key);me.from_pydata([tuple(map(float,q)) for q in v],[],[tuple(int(i) for i in q) for q in f]);me.shade_smooth();_me[key]=me
+    return _me[key]
+def pillow(e,c,m,w=.6,d=.4,h=.15,tilt=.0,rz=0,k=None):
+    k=k if k is not None else (2 if w<.5 else 0);z=_BT[k];sw=(.68 if k<2 else .46);sd=(.45 if k<2 else .47)
+    o=link(bpy.data.objects.new('bantal',meshz(f'btl{k}',z['v'],z['f'])),e);o.data=o.data.copy();o.data.materials.append(m);o.scale=(w/sw,d/sd,h/.16);o.location=(c[0],c[1],c[2]-h/2);o.rotation_euler=(tilt,0,rz);o.modifiers.new('s','SUBSURF').render_levels=1;return o
+def bed(loc,rot=0,par=None,col='#4d5a4c',frame='kayu',pil='#8d8a80',blanket=True):
+    e=E('kasur',loc,rot,par);k=M(frame);w,l=.54,1.0
+    box((-w,-l,.12),(w,l,.24),k,e,.008);box((-w,l-.04,.0),(w,l,.92),k,e,.008);box((-w,-l,0),(w,-l+.035,.30),k,e,.008)
+    for x in(-w+.03,w-.03): box((x-.03,-l+.02,0),(x+.03,-l+.08,.2),k,e)
+    box((-.5,-.95,.24),(.5,.95,.545),M('seprai'),e,.06,seg=5)
+    if blanket:
+        v=_SL['v'].copy();v[:,2]=np.maximum(v[:,2],.05);o=link(bpy.data.objects.new('selimut',meshz('slm',v,[q for q in _SL['f'] if min(v[i][1] for i in q)>-.95])),e);o.data=o.data.copy();o.data.materials.append(kain(col));s=o.modifiers.new('s','SOLIDIFY');s.thickness=.022;s.offset=1;o.modifiers.new('b','SUBSURF').render_levels=1
+    pillow(e,(-.02,.66,.63),kaos('#eae6de'),.72,.46,.18,.10,.04)
+    if pil: pillow(e,(.05,.55,.735),kain(pil),.46,.46,.17,.62,.18)
+    return e
+def chair(loc,rot=0,par=None,col='kayu'):
+    """kursi belajar: menghadap -y"""
+    e=E('kursi',loc,rot,par);prop('SchoolChair_01' if col=='biru' else 'painted_wooden_chair_01',(0,0,0),0 if col=='biru' else 0,.88,e);return e
+def lamp(loc,rot=0,par=None,col='#ff5a3c',on=0):
+    e=E('lampu',loc,rot,par);prop('desk_lamp_arm_01',(0,0,0),math.pi*.5,.62,e,tint=None);return e
+def rug(loc,r=.75,cols=('#b9b2a2','#d8d2c4','#8a8475'),par=None,z=.0):
+    e=E('karpet',loc,0,par);v=[];f=[];n=96;m=8
+    for j in range(m+1):
+        for i in range(n): a=i/n*math.tau;q=r*j/m*(1+.006*math.sin(a*7));v.append((q*math.cos(a),q*math.sin(a),.012+.002*math.sin(q*30+a*3) if j<m else .001))
+    f=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(m) for i in range(n)];obj('k',v,f,mat('anyam'+cols[0],rough=1,tex='rough_linen',scale=1.1,tint=cols[0],bump=1.4,mix=.9),e,True)
+    r_=random.Random(3)
+    return e
+def rugr(loc,w,d,col,par=None,rot=0): e=E('karpet',loc,rot,par);box((-w/2,-d/2,0),(w/2,d/2,.012),mat('prm'+col,rough=1,tex='dirty_carpet',scale=1.1,tint=col,bump=1,mix=.8),e,.005);return e
+def bukus(e,x,w,z,seed=1,y=-.09):
+    r=random.Random(seed);x1=x+w;cs=['#2c3a4a','#7b2f25','#c9bfa8','#3d4a38','#e4ddcd','#1f2021','#8b6b3c','#5a6b78','#a89f8d']
+    while x<x1:
+        t=r.uniform(.014,.04);h=r.uniform(.165,.245);d=r.uniform(.12,.155);c=r.choice(cs);m=mat('bk'+c,rough=.7,tex='rough_linen' if r.random()<.5 else 'cotton_jersey',scale=5,tint=c,bump=.25,mix=.4);o=box((x,y-d/2,z),(x+t*.95,y+d/2,z+h),m,e,.0025);k=mat('kertas','#e7dfcc',.9);box((x+.0015,y-d/2+.002,z+.003),(x+t*.95-.0015,y+d/2-.001,z+h+.0006),k,e,0)
+        if r.random()<.55: box((x+.002,y-d/2-.0006,z+h*r.uniform(.6,.8)),(x+t*.95-.002,y-d/2+.001,z+h*.86),mat('lbl'+c,'#d9cfb4' if c not in('#c9bfa8','#e4ddcd') else '#3a3a38',.6),e,0)
+        x+=t
+def frame(loc,path,w,h,par=None,rot=0,fr='hitam',tape=False):
+    e=E('poster',loc,rot,par);m=pic('pc'+path,P+path+'.png',rough=.35);obj('p',[(-w/2,-.012,-h/2),(w/2,-.012,-h/2),(w/2,-.012,h/2),(-w/2,-.012,h/2)],[(0,1,2,3)],m,e,uv=[(0,0),(1,0),(1,1),(0,1)])
+    if fr:
+        t=.014
+        for a,b in(((-w/2-t,-.028,-h/2-t),(w/2+t,0,-h/2)),((-w/2-t,-.028,h/2),(w/2+t,0,h/2+t)),((-w/2-t,-.028,-h/2),(-w/2,0,h/2)),((w/2,-.028,-h/2),(w/2+t,0,h/2))): box(a,b,M(fr),e,.002)
+    return e
+def mug(loc,par=None,col='#e6e2d8'):
+    m=mat('mug'+col,col,.22,coat=.5);e=lathe([(0,.002),(.034,.002),(.038,.01),(.039,.09),(.0355,.09),(.0345,.012),(0,.012)],m,par,loc);bpy.ops.mesh.primitive_torus_add(major_radius=.024,minor_radius=.0045,major_segments=20,minor_segments=8);o=bpy.context.object;o.data.materials.append(m);o.parent=e;o.location=(.042,0,.048);o.rotation_euler=(math.pi/2,0,0);o.data.shade_smooth();return e
+def fridge(loc,rot=0,par=None,col='#d9dad8'):
+    e=E('kulkas',loc,rot,par);m=mat('klk'+col,col,.28,coat=.4);box((-.28,-.24,.05),(.28,.27,1.45),m,e,.03,seg=4);box((-.28,-.285,.06),(.28,-.245,.965),m,e,.018,seg=4);box((-.28,-.285,.98),(.28,-.245,1.445),m,e,.018,seg=4);box((-.27,-.26,0),(.27,.25,.06),M('hitam'),e)
+    for a,b in((.62,.92),(1.03,1.24)): box((-.25,-.315,a),(-.225,-.285,b),M('besi'),e,.008)
+    return e
+def basket(loc,par=None,col='pink'):
+    e=E('ember',loc,0,par);prop('wicker_basket_02',(0,0,0),0,1.35,e,only=0);pillow(e,(.0,0,.27),kaos('#54606a'),.32,.28,.16,.3,.5);pillow(e,(.03,.04,.31),kaos('#e4e0d8'),.24,.22,.12,-.3,.2);return e
+def rackc(loc,rot=0,par=None,cols=('#2f3a46','#c9c2b2','#e7e3da','#59614e','#1e2022','#8a6f55')):
+    e=E('gantungan',loc,rot,par);k=M('besih')
+    for x in(-.42,.42): rod((x,0,.03),(x,0,1.5),.011,k,e);rod((x,-.2,.02),(x,.2,.02),.011,k,e)
+    rod((-.42,0,1.48),(.42,0,1.48),.011,k,e);rod((-.42,0,.18),(.42,0,.18),.009,k,e)
+    for i,c in enumerate(cols): shirt((-.3+i*.12,0,1.40),c,e,math.pi/2+.12*math.sin(i*3),.95,seed=i)
+    return e
+FUR=False
+MATA=[(-.0245,-.108,.2115),(.0095,-.1185,.2095)];HID=(-.0125,-.1265,.192)
+def _warna(nt):
+    """warna bulu oranye belang, dada & moncong krem"""
+    L=nt.links.new;N=nt.nodes.new;tc=N('ShaderNodeTexCoord');w=N('ShaderNodeTexWave');w.bands_direction='Y';w.inputs['Scale'].default_value=7.5;w.inputs['Distortion'].default_value=5;w.inputs['Detail'].default_value=1.2;w.inputs['Detail Scale'].default_value=7;mp=N('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(.45,0,.25);L(tc.outputs['Object'],mp.inputs[0]);L(mp.outputs[0],w.inputs['Vector'])
+    r=N('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.12;r.color_ramp.elements[0].color=hexc('#a8693a');r.color_ramp.elements[1].position=.5;r.color_ramp.elements[1].color=hexc('#cf9a63');L(w.outputs[1],r.inputs[0]);src=r.outputs[0]
+    for c,a,b,col in(((-.005,-.10,.115),.035,.06,'#f0dcbc'),(HID,.012,.021,'#f3e2c8'),((.0,-.10,.0),.045,.065,'#efdcc0'),(HID,.0035,.005,'#b0665a'),(MATA[0],.0036,.0058,'#24150c'),(MATA[1],.0040,.0062,'#24150c')):
+        d=N('ShaderNodeVectorMath');d.operation='DISTANCE';d.inputs[1].default_value=c;L(tc.outputs['Object'],d.inputs[0]);m=N('ShaderNodeMapRange');m.interpolation_type='SMOOTHSTEP';m.inputs[1].default_value=a;m.inputs[2].default_value=b;m.inputs[3].default_value=1;m.inputs[4].default_value=0;L(d.outputs['Value'],m.inputs[0]);x=N('ShaderNodeMix');x.data_type='RGBA';L(m.outputs[0],x.inputs['Factor']);L(src,x.inputs[6]);x.inputs[7].default_value=hexc(col);src=x.outputs[2]
+    return src
+def cat(loc,rot=0,par=None,s=1.0,fur=None):
+    e=prop('concrete_cat_statue',loc,rot,s,par,tint='#c98a4a')
+    if 'kulitoyen' not in MATS:
+        m=mat('kulitoyen','#8a5426',.85);nt=m.node_tree;nt.links.new(_warna(nt),nt.nodes['Principled BSDF'].inputs['Base Color'])
+        m=bpy.data.materials.new('buluoyen');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();h=nt.nodes.new('ShaderNodeBsdfHairPrincipled');h.parametrization='COLOR';h.inputs['Roughness'].default_value=.4;h.inputs['Radial Roughness'].default_value=.6;out=nt.nodes.new('ShaderNodeOutputMaterial');nt.links.new(h.outputs[0],out.inputs[0]);nt.links.new(_warna(nt),h.inputs['Color']);MATS['buluoyen']=m
+    for o in list(e.children):
+        o.data=o.data.copy();o.data.materials.clear();o.data.materials.append(MATS['kulitoyen']);o.data.materials.append(MATS['buluoyen'])
+        if FUR if fur is None else fur:
+            gl=o.vertex_groups.new(name='panjang');gd=o.vertex_groups.new(name='rapat')
+            for v in o.data.vertices:
+                p=v.co;dm=min((p-Vector(q)).length for q in MATA);dh=(p-Vector(HID)).length;hd=ss(.16,.185,p.z) if p.y<-.02 else 0;wj=1-ss(.015,.05,dh)
+                gl.add([v.index],max(.16,1-.3*hd-.35*wj-.45*(1-ss(.007,.022,dm))-(.25 if p.z<.02 else 0)),'REPLACE');gd.add([v.index],0 if dm<.0062 or dh<.0050 else 1,'REPLACE')
+            md=o.modifiers.new('bulu','PARTICLE_SYSTEM');ps=md.particle_system;p=ps.settings;p.type='HAIR';p.count=9000;p.hair_length=.0095;p.hair_step=3;p.render_type='PATH';p.child_type='INTERPOLATED';p.rendered_child_count=26;p.child_length=1;p.roughness_1=.0012;p.roughness_2=.0015;p.roughness_endpoint=.0012;p.clump_factor=.25;p.material=2;p.root_radius=.8;p.tip_radius=.1;p.radius_scale=.00042;p.render_step=3;p.length_random=.3
+            ps.vertex_group_length='panjang';ps.vertex_group_density='rapat';p.normal_factor=.0055*s;p.object_align_factor=(0,.0022*s,-.0042*s);p.factor_random=.0012*s;p.use_hair_bspline=True
+    return e
+def sandal(loc,rot,col,par=None):
+    col={'#ff5a3c':'#3a2a20','#2443e0':'#1c1d1f','#ffc814':'#6b4a2e','#14205e':'#2b3138'}.get(col,col);e=E('sandal',loc,rot,par);m=mat('sd'+col,col,.75)
+    for s in(-1,1):
+        v=[];n=24
+        for z in(0,.018):
+            for i in range(n): a=i/n*math.tau;y=.13*math.sin(a);v.append((s*.055+.043*math.cos(a)*(1+.18*math.sin(a)),y,z))
+        obj('s',v,[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)],m,e);rod((s*.055,.075,.018),(s*.055-.038,-.02,.04),.006,M('hitam'),e,6);rod((s*.055,.075,.018),(s*.055+.038,-.02,.04),.006,M('hitam'),e,6)
+    return e
+_g=None
+def tiles(w,l,m,par=None,loc=(0,0,0),rot=(0,0,0),pit=.21,row=.3):
+    nx=int(w/pit*10);ny=int(l/row);v=[];f=[];R_=random.Random(int(w*100+l*10));off=[[R_.uniform(-.006,.006) for _ in range(int(w/pit)+2)] for _ in range(ny)]
+    for j in range(ny):
+        for t,dz in((0,.036),(.999,.0)):
+            for i in range(nx+1): x=i/nx*w;p=(x/pit)%1;v.append((x,(j+t)*l/ny+off[j][int(x/pit)]*(1-t),dz+.05*abs(math.sin(p*math.pi))**.75+off[j][int(x/pit)]*.6))
+    N=nx+1;f=[(j*N+i,j*N+i+1,(j+1)*N+i+1,(j+1)*N+i) for j in range(ny*2-1) for i in range(nx)]
+    o=obj('genteng',v,f,m,par);o.location=loc;o.rotation_euler=rot;s=o.modifiers.new('s','SOLIDIFY');s.thickness=.018;return o
+def matgenteng(pit=.21,row=.3):
+    if 'gentengr' in MATS: return MATS['gentengr']
+    m=mat('gentengr',rough=.85,tex='clay_plaster',scale=1.4,tint='#8f4c37',bump=.6,mix=.8);nt=m.node_tree;L=nt.links.new;b,src=_src(m);tc=nt.nodes.new('ShaderNodeTexCoord');mp=nt.nodes.new('ShaderNodeVectorMath');mp.operation='DIVIDE';mp.inputs[1].default_value=(pit,row,10);fl=nt.nodes.new('ShaderNodeVectorMath');fl.operation='FLOOR';wn=nt.nodes.new('ShaderNodeTexWhiteNoise');L(tc.outputs['Object'],mp.inputs[0]);L(mp.outputs[0],fl.inputs[0]);L(fl.outputs[0],wn.inputs['Vector'])
+    r=nt.nodes.new('ShaderNodeValToRGB');e=r.color_ramp.elements;e[0].color=(.42,.36,.36,1);e[1].color=(1.25,1.1,1.0,1);x=nt.nodes.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs['Factor'].default_value=1;L(wn.outputs['Value'],r.inputs[0]);L(src,x.inputs[6]);L(r.outputs[0],x.inputs[7]);L(x.outputs[2],b.inputs['Base Color']);kotor(m,.75,'#2b2a24',1.6,1.6,.42,.7,.1);return m
+def pohon(loc,s=1,rot=0,par=None,k='tree_small_02'): return prop(k,loc,rot,s,par)
+
+# ===== Oyen buatan sendiri (oyen.py): kulit + helai bulu + mata + kumis
+_OY={}
+def _oydata(fur):
+    import numpy as np
+    if not _OY: _OY['z']=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'oyen.npz'))
+    z=_OY['z']
+    if 'kulitoy' not in MATS:
+        m=mat('kulitoy','#b07038',.75);nt=m.node_tree;a=nt.nodes.new('ShaderNodeAttribute');a.attribute_name='warna';nt.links.new(a.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
+        m=bpy.data.materials.new('buluoy');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();h=nt.nodes.new('ShaderNodeBsdfHairPrincipled');h.parametrization='COLOR';h.inputs['Roughness'].default_value=.42;h.inputs['Radial Roughness'].default_value=.55;a=nt.nodes.new('ShaderNodeAttribute');a.attribute_name='warna';o=nt.nodes.new('ShaderNodeOutputMaterial');nt.links.new(a.outputs[0],h.inputs['Color']);nt.links.new(h.outputs[0],o.inputs[0]);MATS['buluoy']=m
+        mat('kumisoy','#f3efe6',.4)
+        m=mat('mataoy','#a88a3a',.05,coat=1);nt=m.node_tree;a=nt.nodes.new('ShaderNodeAttribute');a.attribute_name='warna';nt.links.new(a.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
+    if 'kulit' not in _OY:
+        me=bpy.data.meshes.new('oykulit');v,f=z['v'],z['f'];me.from_pydata(v.tolist(),[],f[:,::-1].tolist() if _putar(v,f) else f.tolist());c=me.color_attributes.new('warna','FLOAT_COLOR','POINT');c.data.foreach_set('color',np.c_[z['cv'],np.ones(len(v))].astype('f').ravel());me.shade_smooth();me.materials.append(MATS['kulitoy']);_OY['kulit']=me
+        import math as _m
+        n=48;vs=[];cs=[];fs=[]
+        for i in range(n//2+1):
+            for j in range(n):
+                t=_m.pi*i/(n//2);x,y,zz=_m.sin(t)*_m.cos(2*_m.pi*j/n),-_m.cos(t),_m.sin(t)*_m.sin(2*_m.pi*j/n);vs.append((x,y,zz));r=_m.hypot(x,zz)/.80;p=(abs(x)/.27)**1.8+(abs(zz)/.62)**2.2
+                if y>0 or r>1.06: k=(.05,.025,.015)
+                else:
+                    u=.5+.5*_m.sin(_m.atan2(zz,x)*31+3*_m.sin(_m.atan2(zz,x)*7));g=min(1,max(0,(r-.25)/.7));a,b=(.62,.44,.075),(.28,.24,.045);k=[(a[q]*(1-g)+b[q]*g)*(.72+.4*u) for q in range(3)]
+                    if r>.93: k=[q*max(.12,1-(r-.93)/.13) for q in k]
+                    w=min(1,max(0,(1.12-p)/.22));k=[q*(1-w)+.003*w for q in k]
+                cs.append((*k,1))
+        for i in range(n//2):
+            for j in range(n): fs.append((i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n))
+        me=bpy.data.meshes.new('oymata');me.from_pydata(vs,[],fs);c=me.color_attributes.new('warna','FLOAT_COLOR','POINT');c.data.foreach_set('color',np.array(cs,'f').ravel());me.shade_smooth();me.materials.append(MATS['mataoy']);_OY['mata']=me
+        K=z['K'];h=bpy.data.hair_curves.new('oykumis');h.add_curves([8]*len(K));h.points.foreach_set('position',K.ravel());h.points.foreach_set('radius',np.tile(np.linspace(.00020,.00005,8),len(K)).astype('f'));h.materials.append(MATS['kumisoy']);_OY['kumis']=h
+    if fur and ('bulu%s'%fur) not in _OY:
+        P,C=z['P'][::fur],z['C'][::fur];k=fur**.5;h=bpy.data.hair_curves.new('oybulu');h.add_curves([4]*len(P));h.points.foreach_set('position',P.ravel());h.points.foreach_set('radius',np.tile(np.array([.00011,.00011,.00008,.00002])*k,len(P)).astype('f'));a=h.attributes.new('warna','FLOAT_COLOR','CURVE');a.data.foreach_set('color',np.c_[C,np.ones(len(C))].astype('f').ravel());h.materials.append(MATS['buluoy']);_OY['bulu%s'%fur]=h
+    return _OY
+def _putar(v,f):
+    import numpy as np
+    a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]];return float(np.einsum('ij,ij->i',a,np.cross(b,c)).sum())<0
+def cat(loc,rot=0,par=None,s=1.0,fur=1):
+    fur=int(fur or 0);d=_oydata(fur);e=E('oyen',loc,rot,par);e.scale=(s,)*3;z=d['z']
+    def ob(n,data,p=(0,0,0),sc_=1,r=(0,0,0)):
+        o=bpy.data.objects.new(n,data);bpy.context.scene.collection.objects.link(o);o.parent=e;o.location=p;o.scale=(sc_,)*3;o.rotation_euler=r;return o
+    ob('oykulit',d['kulit'])
+    for q in z['E']: ob('oymata',d['mata'],q,float(z['ER']),(0,0,float(z['HR'][0])))
+    if fur: ob('oykumis',d['kumis'])
+    if fur: ob('oybulu',d['bulu%s'%fur])
+    return e

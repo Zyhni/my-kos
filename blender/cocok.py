@@ -6,7 +6,7 @@ P={k:im(k) for k in ['sky','ceil','tumblr','laptop','kota']}
 m=np.asarray(Image.open(D+'mask.webp').convert('RGB').resize((960,540)),float)[...,:1]/255
 rs=lambda a:a.reshape(135,4,240,4,-1).mean((1,3))
 P={k:rs(v) for k,v in P.items()};m=rs(m)
-F=rs(np.asarray(Image.open('work/seq/238.png').convert('RGB').resize((960,540),Image.LANCZOS),float)/255)
+F=rs(np.asarray(Image.open('work/seq/239.png').convert('RGB').resize((960,540),Image.LANCZOS),float)/255)
 M=np.array([[.842479062253094,.0423282422610123,.0423756549057051],[.0784335999999992,.878468636469772,.0784336],[.0792237451477643,.0791661274605434,.879142973793104]])
 O=np.array([[1.19687900512017,-.0528968517574562,-.0529716355144438],[-.0980208811401368,1.15190312990417,-.0980434501171241],[-.0990297440797205,-.0989611768448433,1.15107367264116]])
 def agx(c):

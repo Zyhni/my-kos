@@ -1,12 +1,12 @@
 import sys;sys.path.insert(0,'/kerja/kos/work')
 from film import *
-os.makedirs(R+'/work/still',exist_ok=True)
+SD=sys.argv[4] if len(sys.argv)>4 else 'still';ONLY=sys.argv[5].split(',') if len(sys.argv)>5 else None;os.makedirs(R+'/work/'+SD,exist_ok=True)
 def go(n,pos,tgt,lens,night,on,op,w,h,s,ev=0,fst=None,foc=None,city=False,x=None):
-    p=f'{R}/work/still/{n}.png'
-    if os.path.exists(p): return
+    p=f'{R}/work/{SD}/{n}.png'
+    if os.path.exists(p) or (ONLY and n not in ONLY): return
     sc.view_settings.exposure=ev;light(night,on);LL.rotation_euler=(0,0,-op);RR.rotation_euler=(0,0,op);kota(city);C.data.lens=lens;look(C,pos,tgt);C.data.dof.use_dof=bool(fst)
     if fst: C.data.dof.aperture_fstop=fst;C.data.dof.focus_distance=foc
-    engine(w,h,s);sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=3;sc.cycles.adaptive_threshold=.05
+    engine(w,h,int(sys.argv[3]) if len(sys.argv)>3 else s);sc.cycles.max_bounces=5;sc.cycles.diffuse_bounces=3;sc.cycles.adaptive_threshold=.05;sc.cycles.use_light_tree=False
     if x: x()
     sc.render.filepath=p;bpy.ops.render.render(write_still=True);print('S',n,flush=True)
 ALL=lambda k:1
