@@ -6,7 +6,7 @@ const LED=['#ff2f7d','#7a3cff','#1f6bff','#16d9a0','#ff7a1a'],lin=h=>[1,3,5].map
 const s={jam:19,hujan:false,led:LED[0]};let geser=0;
 const SUASANA={Pagi:{jam:7,on:[]},Sore:{jam:16.75,on:['laptop']},Belajar:{jam:20,on:['meja','laptop']},Pesta:{jam:22,on:['strip','laptop','tumblr'],led:0},Tidur:{jam:23.5,on:['tumblr']},Begadang:{jam:2,on:['strip','laptop'],led:1}};
 // jam -> warna langit atas, langit bawah, cahaya masuk (rgb), matahari pagi, matahari sore, jendela kota
-const L=[[0,[.006,.012,.10],[.02,.04,.24],[.05,.08,.32],0,0,.55],[4.5,[.01,.02,.14],[.06,.06,.30],[.06,.09,.34],0,0,.5],[5.7,[.10,.16,.50],[1,.42,.30],[.9,.75,1.1],0,0,.5],[6.6,[.25,.45,.95],[1,.72,.50],[2.6,2.4,2.6],2.6,0,.05],[8,[.20,.48,1],[.75,.88,1],[4.6,5,5.4],4.6,0,0],[10.5,[.14,.42,1],[.6,.82,1],[6.2,6.6,6.8],1.2,0,0],[12,[.13,.40,1],[.55,.80,1],[6.8,7,7],0,0,0],[14.3,[.15,.42,1],[.65,.82,1],[6,6.2,6.1],0,1.4,0],[16.5,[.25,.42,.85],[1,.75,.48],[4.4,3.7,3],0,5,0],[17.6,[.30,.22,.62],[1,.36,.16],[2.4,1.4,1.2],0,3.4,.25],[18.3,[.12,.09,.42],[.75,.18,.26],[.7,.45,.8],0,0,.7],[19.2,[.02,.035,.22],[.08,.08,.42],[.10,.13,.42],0,0,1],[24,[.006,.012,.10],[.02,.04,.24],[.05,.08,.32],0,0,.55]];
+const L=[[0,[.004,.007,.022],[.022,.026,.06],[.07,.09,.16],0,0,.6],[4.5,[.007,.012,.04],[.05,.05,.10],[.08,.10,.19],0,0,.55],[5.7,[.10,.15,.34],[.75,.42,.32],[1.8,1.6,1.9],0,0,.5],[6.6,[.25,.42,.80],[1,.75,.55],[5.4,5,5.2],5,0,.05],[8,[.22,.45,.90],[.78,.88,1],[10,10.1,9.9],7,0,0],[10.5,[.17,.42,.90],[.65,.82,1],[14,13.2,13.1],2,0,0],[12,[.16,.40,.90],[.60,.80,1],[15.2,14,13.8],0,0,0],[14.3,[.17,.42,.90],[.68,.82,1],[13,12.5,11.8],0,2.2,0],[16.5,[.28,.42,.75],[1,.78,.54],[8.6,7.2,5.8],0,6,0],[17.6,[.28,.24,.46],[.95,.42,.22],[4.2,2.8,2.3],0,4,.3],[18.3,[.10,.10,.22],[.50,.23,.20],[1,.75,.9],0,0,.8],[19.2,[.007,.013,.028],[.015,.024,.038],[.07,.10,.24],0,0,1],[24,[.004,.007,.022],[.022,.026,.06],[.07,.09,.16],0,0,.6]];
 const langit=j=>{let k=0;while(k<L.length-2&&j>L[k+1][0])k++;const a=L[k],b=L[k+1],u=ss(0,1,(j-a[0])/(b[0]-a[0])),m=(p,q)=>Array.isArray(p)?p.map((v,i)=>v*(1-u)+q[i]*u):p*(1-u)+q*u;return a.slice(1).map((v,i)=>m(v,b[i+1]))};
 const jamT=j=>{j=j%24;return`${String(Math.floor(j)).padStart(2,'0')}.${String(Math.round(j%1*60)).padStart(2,'0')}`};
 // ---- kontrol
@@ -39,19 +39,19 @@ vec3 agx(vec3 c){c=mat3(.842479062253094,.0423282422610123,.0423756549057051,.07
 c=clamp(log2(max(c,1e-10)),-12.47393,4.026069);c=(c+12.47393)/16.5;vec3 x=c*c,y=x*x;c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+.4298*x+.1191*c-.00232;
 c=pow(clamp((clamp(c,0.,1.)-.435)*1.12+.435,0.,1.),vec3(1.05));float l=dot(c,vec3(.2126,.7152,.0722));c=l+1.14*(c-l);
 return mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*c;}
-void main(){vec2 u=(p*px-box.xy)/box.zw;float m=texture2D(mask,u).r;m=smoothstep(.35,.95,m);vec2 uk=u;
+void main(){vec2 u=(p*px-box.xy)/box.zw;float m=texture2D(mask,u).r;m=smoothstep(.2,.8,m);vec2 uk=u;
  float kaca=0.;if(m>.01&&rain>.01){vec2 q=u*vec2(130.,58.);float kol=floor(q.x);q.y-=t*(.25+1.1*h(vec2(kol,3.)))+h(vec2(kol,9.))*40.;float d=h(vec2(kol,floor(q.y)));vec2 l=fract(q)-vec2(.5,.62);l.y*=.8+.5*step(0.,l.y);float r=smoothstep(.40,.0,length(l))*step(.80,d);float ekor=smoothstep(.16,.0,abs(l.x))*smoothstep(-.62,.1,l.y)*step(l.y,.1)*step(.80,d);
   uk+=rain*(l*r*vec2(.010,.016)+vec2(l.x*ekor*.006,0.));kaca=rain*(r*smoothstep(.0,-.25,l.y)*.55+ekor*.16);}
  vec3 s=g(sky,u,K[0]);vec3 c=s*amb*(1.-m)*(1.+flash*6.);
  float y=clamp((u.y-.20)/.30,0.,1.);vec3 L=mix(top,bot,pow(y,1.3));
  float aw=smoothstep(.48,.78,n(u*vec2(16.,34.)+vec2(t*.05,0.))*.65+n(u*vec2(40.,70.)+t*.03)*.35);L=mix(L,mix(L,vec3(dot(L,vec3(.6)))*1.25+.02,.75),aw*.75);
  vec2 b=u*vec2(300.,169.),bi=floor(b);b=fract(b)-.5;L+=star*step(.982,h(bi))*smoothstep(.34,.0,length(b))*1.6*(1.-y)*(.5+.5*sin(t*2.+h(bi)*40.))*(1.-aw);
- if(abs(u.x-.5)>.42)L=bot*.55+vec3(0.,.004,.02);
+ if(abs(u.x-.5)>.42)L=bot*.3;
  L=mix(L,vec3(dot(L,vec3(.33)))*vec3(.62,.70,.85),rain*.72)+flash*vec3(.8,.85,1.3);
  float tetes=0.;if(rain>.01&&m>.01)for(int k=0;k<3;k++){float z=float(k),sk=150.+z*70.,a=u.x*sk+u.y*(10.+z*4.)+z*17.,ko=floor(a),y1=u.y*(9.+z*4.)-t*(11.+z*3.+3.*h(vec2(ko,z)));tetes+=step(.74,h(vec2(ko,floor(y1)+z*9.)))*smoothstep(0.,.75,fract(y1))*smoothstep(1.,.92,fract(y1))*smoothstep(.5,.12,abs(fract(a)-.5))*(.95-z*.22);}
  c+=m*(g(sky,uk,1.)*L*2.1+(tetes*.8+kaca)*rain*(.045+.36*dot(L,vec3(.33))));
  c+=g(pagi,u,K[1])*vec3(1.,.74,.46)*I[0]*(1.-.93*rain)+g(sore,u,K[2])*vec3(1.,.42,.15)*I[1]*(1.-.93*rain);
- c+=g(ceil_,u,K[3])*I[2]*vec3(0.294,0.515,0.742)+g(meja,u,K[4])*I[3]*1.5+g(tumblr,u,K[5])*I[4]*0.564*(1.+.9*(1.-I[2]))+g(strip,u,K[6])*led*I[5]+g(laptop,u,K[7])*I[6]*0.418+g(kota,uk,K[8])*star*1.25;
+ c+=g(ceil_,u,K[3])*I[2]*vec3(.332,.409,.67)+g(meja,u,K[4])*I[3]*2.7+g(tumblr,u,K[5])*I[4]*.589*(1.+1.7*(1.-I[2]))+g(strip,u,K[6])*led*I[5]+g(laptop,u,K[7])*I[6]*.36*(1.+1.2*(1.-I[2]))+g(kota,uk,K[8])*star*.56*(1.+1.8*(1.-I[2]));
  c=pow(clamp(agx(c),0.,1.),vec3(1.));c+=(h(gl_FragCoord.xy+fract(t))-.5)/200.;gl_FragColor=vec4(c,1.);}`;
 const mulai=async()=>{
  try{gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});if(!gl)throw Error('webgl');
@@ -77,7 +77,7 @@ const pasang=()=>{const q=D.titik;
  const c=document.createElement('button');c.id='kucing-lab';c.className='oy';c.setAttribute('aria-label','Kucing oren di karpet');c._p=q.kucing;c.style.cssText='width:70px;height:84px;margin:-46px 0 0 -35px';c.addEventListener('click',()=>{const r=c.getBoundingClientRect(),w=wadah.getBoundingClientRect();gelembung(r.left-w.left+30,r.top-w.top-24,'Meong',wadah);KOS.oyen?.('kamar')});titik.append(c);
  jamEl=document.createElementNS('http://www.w3.org/2000/svg','svg');jamEl.id='jam';jamEl.setAttribute('viewBox','-50 -50 100 100');jamEl.innerHTML='<g stroke="#17171b" stroke-linecap="round"><line id="j1" y2="-24" stroke-width="6"/><line id="j2" y2="-36" stroke-width="4"/></g><circle r="4.5" fill="#17171b"/>';titik.append(jamEl)};
 const ukur=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;const d=Math.min(devicePixelRatio||1,1.5,Math.max(1,1920/W))*mutu;cv.width=Math.round(W*d);cv.height=Math.round(H*d);if(!gl)return;gl.viewport(0,0,cv.width,cv.height);
- const tegak=W/H<=1.2,w=Math.max(W,H*(tegak?1.44:16/9)),h=w*9/16,maks=(w-W)/2;geser=cl(-maks,maks,geser);kotak=[(W-w)/2+geser,tegak?0:(H-h)/2,w,h];
+ const tegak=W/H<=1.2,w=Math.max(W,H*(tegak?1.44:16/9))*(tegak?1:1.046),h=w*9/16,maks=(w-W)/2;geser=cl(-maks,maks,geser);kotak=[(W-w)/2+geser,tegak?0:(H-h)/2,w,h];
  for(const b of titik.children)if(b._p){b.style.left=kotak[0]+w*b._p[0]+'px';b.style.top=kotak[1]+h*b._p[1]+'px'}
  if(jamEl){const q=D.titik,r=w*(q.jamr[0]-q.jam[0]);jamEl.style.cssText=`left:${kotak[0]+w*q.jam[0]-r}px;top:${kotak[1]+h*q.jam[1]-r}px;width:${2*r}px;height:${2*r}px`}jalan()};
 // geser ke samping di layar sempit
